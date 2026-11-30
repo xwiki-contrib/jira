@@ -24,6 +24,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -94,9 +95,11 @@ public class ListJIRADataSource extends AbstractJIRADataSource
     {
         // Note: JIRA doesn't return items in the order specified in the JQL query, thus we need to manually order
         // them in the same order as passed in the issueIds parameter.
-        Map<String, Element> mappedIssues = buildIssues(document);
+        // JIRA resolves keys without case, so all the keys are compared in upper case.
+        Map<String, Element> mappedIssues = new LinkedHashMap<>();
+        buildIssues(document).forEach((key, issue) -> mappedIssues.put(normalizeKey(key), issue));
 
-        Set<String> listedKeys = issueIds.stream().map(Pair::getLeft).collect(Collectors.toSet());
+        Set<String> listedKeys = issueIds.stream().map(id -> normalizeKey(id.getLeft())).collect(Collectors.toSet());
         // The issues returned by JIRA under a key nobody listed: they are the moved issues.
         Map<String, Element> unmatchedIssues = new LinkedHashMap<>(mappedIssues);
         unmatchedIssues.keySet().removeAll(listedKeys);
@@ -104,7 +107,7 @@ public class ListJIRADataSource extends AbstractJIRADataSource
 
         List<Element> issues = new ArrayList<>();
         for (Pair<String, String> id : issueIds) {
-            Element issue = mappedIssues.get(id.getLeft());
+            Element issue = mappedIssues.get(normalizeKey(id.getLeft()));
             if (issue == null && !unmatchedIssues.isEmpty()) {
                 issue = findMovedIssue(id.getLeft(), missingCount, unmatchedIssues, jiraServer);
             }
@@ -129,13 +132,18 @@ public class ListJIRADataSource extends AbstractJIRADataSource
         // With a single candidate on each side they necessarily match, no need to ask JIRA.
         String newKey = missingCount == 1 && unmatchedIssues.size() == 1
             ? unmatchedIssues.keySet().iterator().next()
-            : getCurrentIssueKey(jiraServer, oldKey);
+            : normalizeKey(getCurrentIssueKey(jiraServer, oldKey));
         Element issue = unmatchedIssues.remove(newKey);
         if (issue != null) {
             this.logger.debug("Issue [{}] is now [{}]", oldKey, newKey);
             issue.addContent(new Element(JIRAField.ORIGINAL_KEY).addContent(oldKey));
         }
         return issue;
+    }
+
+    private static String normalizeKey(String key)
+    {
+        return key == null ? null : key.toUpperCase(Locale.ROOT);
     }
 
     /**

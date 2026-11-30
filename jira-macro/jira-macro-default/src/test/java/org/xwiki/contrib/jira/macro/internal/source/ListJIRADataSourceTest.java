@@ -49,6 +49,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -156,6 +157,24 @@ class ListJIRADataSourceTest
         List<Element> issues = this.jiraDataSource.buildIssues(loadDocument(), ids, JIRA_SERVER);
 
         assertEquals(2, issues.size());
+        verifyNoInteractions(this.jiraFetcher);
+    }
+
+    @Test
+    void buildIssuesWhenKeysInLowerCase() throws Exception
+    {
+        List<Pair<String, String>> ids = List.of(
+            new ImmutablePair<>("xwiki-1000", "Note"),
+            new ImmutablePair<>("xwiki-1001", ""));
+
+        List<Element> issues = this.jiraDataSource.buildIssues(loadDocument(), ids, JIRA_SERVER);
+
+        assertEquals(2, issues.size());
+        assertEquals("XWIKI-1000", issues.get(0).getChildTextTrim(KEY.getId()));
+        assertEquals("Note", issues.get(0).getChildTextTrim(NOTE));
+        assertNull(issues.get(0).getChild(ORIGINAL_KEY));
+        assertEquals("XWIKI-1001", issues.get(1).getChildTextTrim(KEY.getId()));
+        assertNull(issues.get(1).getChild(ORIGINAL_KEY));
         verifyNoInteractions(this.jiraFetcher);
     }
 
