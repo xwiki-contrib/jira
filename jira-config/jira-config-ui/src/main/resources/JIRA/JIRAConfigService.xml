@@ -67,11 +67,12 @@
 #end
 ##
 #macro (jiraConfigLink $cssClass $label $content $instance)
+#jiraConfigDeploymentType($instance.getValue('deploymentType'))##
 &lt;a href='#' class='$cssClass' title='$escapetool.xml($label)' aria-label='$escapetool.xml($label)' ##
 data-number='$instance.number' ##
 data-id='$!escapetool.xml($instance.getValue('id'))' ##
 data-url='$!escapetool.xml($instance.getValue('url'))' ##
-data-deployment-type='$!escapetool.xml($instance.getValue('deploymentType'))' ##
+data-deployment-type='$!escapetool.xml($jiraDeploymentType)' ##
 data-authentication-type='$!escapetool.xml($instance.getValue('authenticationType'))'&gt;$content&lt;/a&gt;##
 #end
 ##
@@ -124,7 +125,8 @@ data-authentication-type='$!escapetool.xml($instance.getValue('authenticationTyp
     ## Deleted objects leave a null in the list.
     #if ("$!instance" != '')
       ## Data Center is stored as an empty deployment type.
-      #set ($filterDeploymentType = "$!instance.getValue('deploymentType')")
+      #jiraConfigDeploymentType($instance.getValue('deploymentType'))
+      #set ($filterDeploymentType = $jiraDeploymentType)
       #if ($filterDeploymentType == '')
         #set ($filterDeploymentType = 'datacenter')
       #end
@@ -161,7 +163,8 @@ data-authentication-type='$!escapetool.xml($instance.getValue('authenticationTyp
     #if ($foreach.count &gt;= $offset &amp;&amp; $rows.size() &lt; $limit)
       #set ($id = "$!instance.getValue('id')")
       #set ($url = "$!instance.getValue('url')")
-      #set ($deploymentType = "$!instance.getValue('deploymentType')")
+      #jiraConfigDeploymentType($instance.getValue('deploymentType'))
+      #set ($deploymentType = $jiraDeploymentType)
       #set ($authenticationType = "$!instance.getValue('authenticationType')")
       #if ($authenticationType == '')
         #set ($authenticationType = 'noAuth')

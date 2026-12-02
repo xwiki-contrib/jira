@@ -47,15 +47,11 @@
     <nameField/>
     <validationScript/>
     <authenticationType>
-      <customDisplay>{{velocity}}
+      <customDisplay>{{include reference="JIRA.JIRAConfigMacros"/}}
+
+{{velocity}}
 #set ($id = $escapetool.xml("${prefix}${name}"))
-## Labels of the authentication types: no authentication, then the ones contributed by extensions.
-#set ($authenticationTypeLabels = {})
-#set ($discard = $authenticationTypeLabels.put('noAuth', $services.localization.render('jira.config.auth.noAuth')))
-#foreach ($u in $services.uix.getExtensions('org.xwiki.contrib.jira.authconfig'))
-  #set ($discard = $authenticationTypeLabels.put("$!u.parameters.config_id",
-    $services.localization.render($u.parameters.translation_key)))
-#end
+#jiraConfigAuthenticationTypes
 #set ($currentValue = "$!value")
 #if ($currentValue == '')
   #set ($currentValue = 'noAuth')
@@ -63,14 +59,14 @@
 {{html clean="false"}}
 #if ($type == 'edit')
 &lt;select id="$id" name="$id" class="jira-config-authentication-type"&gt;
-#foreach ($entry in $authenticationTypeLabels.entrySet())
+#foreach ($entry in $jiraAuthenticationTypeLabels.entrySet())
   &lt;option value="$escapetool.xml($entry.key)"#if ($entry.key == $currentValue) selected="selected"#end&gt;$escapetool.xml($entry.value)&lt;/option&gt;
 #end
 &lt;/select&gt;
 #elseif ($type == 'hidden')
 &lt;input type="hidden" id="$id" name="$id" value="$escapetool.xml($currentValue)"/&gt;
-#elseif ($authenticationTypeLabels.containsKey($currentValue))
-$escapetool.xml($authenticationTypeLabels.get($currentValue))
+#elseif ($jiraAuthenticationTypeLabels.containsKey($currentValue))
+$escapetool.xml($jiraAuthenticationTypeLabels.get($currentValue))
 #else
 $escapetool.xml($services.localization.render('jira.config.authType.unavailable'))
 #end
@@ -103,39 +99,28 @@ $escapetool.xml($services.localization.render('jira.config.authType.unavailable'
       <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
     </id>
     <deploymentType>
-      <customDisplay>{{velocity}}
+      <customDisplay>{{include reference="JIRA.JIRAConfigMacros"/}}
+
+{{velocity}}
 #set ($fieldName = "${prefix}${name}")
-#set ($currentValue = "$!value")
-## Labels of the deployment types, Data Center (empty value) first, then the ones contributed by extensions.
-#set ($deploymentTypeLabels = {})
-#set ($discard = $deploymentTypeLabels.put('', $services.localization.render('jira.config.deploymentType.datacenter')))
-#foreach ($uix in $services.uix.getExtensions('org.xwiki.contrib.jira.deploymenttype', {'sortByParameter': 'order'}))
-  #set ($uixParameters = $uix.parameters)
-  #set ($deploymentType = "$!uixParameters.deployment_type")
-  #if ($deploymentType != '' &amp;&amp; !$deploymentTypeLabels.containsKey($deploymentType))
-    ## Fallback on the deployment type itself when its label is not translated.
-    #set ($deploymentTypeLabel = $deploymentType)
-    #if ("$!uixParameters.translation_key" != '' &amp;&amp; "$!services.localization.get($uixParameters.translation_key)" != '')
-      #set ($deploymentTypeLabel = $services.localization.render($uixParameters.translation_key))
-    #end
-    #set ($discard = $deploymentTypeLabels.put($deploymentType, $deploymentTypeLabel))
-  #end
-#end
+#jiraConfigDeploymentType($value)
+#set ($currentValue = $jiraDeploymentType)
+#jiraConfigDeploymentTypeLabels
 ## Keep the stored value displayed and selectable even when the extension providing it is not installed anymore.
-#if (!$deploymentTypeLabels.containsKey($currentValue))
-  #set ($discard = $deploymentTypeLabels.put($currentValue, $services.localization.render('jira.config.deploymentType.unavailable')))
+#if (!$jiraDeploymentTypeLabels.containsKey($currentValue))
+  #set ($discard = $jiraDeploymentTypeLabels.put($currentValue, $services.localization.render('jira.config.deploymentType.unavailable')))
 #end
 {{html clean="false"}}
 #if ($type == 'edit')
 &lt;select id="$escapetool.xml($fieldName)" name="$escapetool.xml($fieldName)" class="jira-config-deployment-type"&gt;
-#foreach ($entry in $deploymentTypeLabels.entrySet())
+#foreach ($entry in $jiraDeploymentTypeLabels.entrySet())
   &lt;option value="$escapetool.xml($entry.key)"#if ($entry.key == $currentValue) selected="selected"#end&gt;$escapetool.xml($entry.value)&lt;/option&gt;
 #end
 &lt;/select&gt;
 #elseif ($type == 'hidden')
 &lt;input type="hidden" id="$escapetool.xml($fieldName)" name="$escapetool.xml($fieldName)" value="$escapetool.xml($currentValue)"/&gt;
 #else
-$escapetool.xml($deploymentTypeLabels.get($currentValue))
+$escapetool.xml($jiraDeploymentTypeLabels.get($currentValue))
 #end
 {{/html}}
 {{/velocity}}</customDisplay>

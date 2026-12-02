@@ -86,13 +86,24 @@
   #end
 #end
 
+## Sets $jiraDeploymentType: the deployment type of the given value, as the administration knows it. Data Center is
+## stored as an empty value, but "datacenter" (e.g. set by a script) means Data Center too for the JIRA macros, so it's
+## handled as the empty value.
+#macro (jiraConfigDeploymentType $jiraDeploymentTypeValue)
+  #set ($jiraDeploymentType = "$!jiraDeploymentTypeValue")
+  #if ($jiraDeploymentType == 'datacenter')
+    #set ($jiraDeploymentType = '')
+  #end
+#end
+
 ## Sets $jiraShowDeploymentType: whether the deployment type is displayed, i.e. when some extension contributes
 ## deployment types other than Data Center, or when an instance uses a deployment type whose extension is not installed
 ## anymore.
 #macro (jiraConfigShowDeploymentType $jiraConfigDoc)
   #set ($jiraShowDeploymentType = !$services.uix.getExtensions('org.xwiki.contrib.jira.deploymenttype').isEmpty())
   #foreach ($jiraInstance in $jiraConfigDoc.getObjects('JIRA.JIRAConfigClass'))
-    #if ("$!jiraInstance.getValue('deploymentType')" != '')
+    #jiraConfigDeploymentType($jiraInstance.getValue('deploymentType'))
+    #if ($jiraDeploymentType != '')
       #set ($jiraShowDeploymentType = true)
     #end
   #end
