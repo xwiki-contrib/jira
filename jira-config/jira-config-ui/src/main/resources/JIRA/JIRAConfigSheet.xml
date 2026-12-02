@@ -513,12 +513,27 @@ require(['jquery', 'xwiki-l10n!jira-config-sheet-translation-keys', 'bootstrap']
     return $.ajax({url, method: 'POST', data: $.param(Object.assign({form_token: formToken}, data), true)});
   }
 
+  // Send an action to the page of an authentication type. It must answer with a JSON object: a page written for the
+  // previous contract of the org.xwiki.contrib.jira.authconfig extension point ignores the action and answers with its
+  // HTML form, which must not be taken for a success.
+  function postAuthAction(url, data) {
+    return $.ajax({url, method: 'POST', dataType: 'json',
+      data: $.param(Object.assign({form_token: formToken}, data), true)}).then(result =&gt; {
+      if (!result || typeof result !== 'object') {
+        return $.Deferred().reject(null);
+      }
+      return result;
+    });
+  }
+
   function getErrorMessage(xhr) {
     return xhr &amp;&amp; xhr.responseJSON &amp;&amp; xhr.responseJSON.error || l10n.get('error');
   }
 
   // Save the settings of the selected authentication type, and remove the settings of the instance from the other
-  // authentication types. The values are the ones of the form when it was submitted.
+  // authentication types. The values are the ones of the form when it was submitted. Only the save can fail: the
+  // removal is a cleanup, whose failure (e.g. the page of an authentication type that is not licensed anymore, or
+  // written for the previous contract) only leaves settings that are not used.
   function saveAuthConfiguration(values) {
     const requests = [];
     Object.entries(authDisplayerURLs).forEach(([type, url]) =&gt; {
@@ -532,11 +547,14 @@ require(['jquery', 'xwiki-l10n!jira-config-sheet-translation-keys', 'bootstrap']
             data[field.name] = field.value;
           }
         });
-        requests.push(post(url, data));
+        requests.push(postAuthAction(url, data));
       } else {
         new Set([values.id, values.previousAuthId]).forEach(id =&gt; {
           if (id) {
-            requests.push(post(url, {action: 'deleteInstance', id}));
+            requests.push(Promise.resolve(postAuthAction(url, {action: 'deleteInstance', id})).catch(xhr =&gt; {
+              console.warn(`Failed to remove the settings of the JIRA instance [${id}] from the authentication`
+                + ` type [${type}].`, xhr);
+            }));
           }
         });
       }
@@ -641,7 +659,7 @@ require(['jquery', 'xwiki-l10n!jira-config-sheet-translation-keys', 'bootstrap']
       await post(serviceURL, {action: 'delete', number: instance.number, id: instance.id});
       if (instance.id) {
         await Promise.all(Object.values(authDisplayerURLs).map(url =&gt;
-          post(url, {action: 'deleteInstance', id: instance.id})));
+          postAuthAction(url, {action: 'deleteInstance', id: instance.id})));
       }
       deleteModal.modal('hide');
       notify(formatMessage('deleted', instance.id), 'done');

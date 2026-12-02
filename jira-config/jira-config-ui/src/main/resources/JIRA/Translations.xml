@@ -86,7 +86,20 @@ jira.config.error.urlInvalid=The JIRA URL must start with http:// or https://.
 jira.config.error.notFound=This JIRA instance was not found. Please reload the page.
 jira.config.error.modified=This JIRA instance has been changed by someone else in the meantime. Please reload the page.
 jira.config.error.notAllowed=You are not allowed to configure the JIRA instances.
-jira.config.error.invalidRequest=Invalid request. Please reload the page and try again.</content>
+jira.config.error.invalidRequest=Invalid request. Please reload the page and try again.
+
+###############################################################################
+## Deprecated
+## Note: each element should be removed when the last branch using it is no longer supported
+###############################################################################
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+#######################################
+## until 11.2.0
+#######################################
+jira.config.authConfig=Authentication system configuration</content>
   <object>
     <name>JIRA.Translations</name>
     <number>0</number>

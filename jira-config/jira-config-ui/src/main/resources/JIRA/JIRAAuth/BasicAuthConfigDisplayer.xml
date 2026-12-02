@@ -46,6 +46,8 @@
 ##   when it's not empty. An empty "previousId" means a new instance, which doesn't reuse settings left for the same ID.
 ##   A missing parameter or an empty password keeps the current value.
 ## * POST action=deleteInstance: removes the settings of the instance "id".
+## Both POST actions answer with a JSON object (with an "error" message and an error status on failure): the
+## administration takes any other answer for a failure.
 #set ($basicAuthClass = 'JIRA.JIRAAuth.BasicAuthClass')
 #set ($confDoc = $xwiki.getDocument('JIRA.JIRAAuth.BasicAuthConfiguration'))
 ## Render the translation specific to the deployment type (i.e. "key.deploymentType"), provided by the extension
