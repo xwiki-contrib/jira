@@ -94,7 +94,7 @@ public class JIRAMacroParameters extends AbstractJIRAMacroParameters
      * @param fields see {@link #getFields()}
      */
     @PropertyDescription("the fields to be displayed with optional labels and types (default field list depends "
-        + "on the style used). Format is {@code id1:label1!type1,id2:label2!type2}")
+        + "on the style used). Format is id1:label1!type1,id2:label2!type2")
     public void setFields(JIRAFields fields)
     {
         this.fields = fields;
