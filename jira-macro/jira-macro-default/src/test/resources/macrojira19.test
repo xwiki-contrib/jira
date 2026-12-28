@@ -1,0 +1,39 @@
+.runTransformations
+.#-----------------------------------------------------
+.input|xwiki/2.0
+.# Test when no issues are found: without "emptyMessage", then with it (standalone and inline).
+.#-----------------------------------------------------
+{{jira url="http://localhost:8889" source="jql" style="enum"}}NOMATCH{{/jira}}
+
+{{jira url="http://localhost:8889" source="jql" style="enum" emptyMessage="No **issues**"}}NOMATCH{{/jira}}
+
+Inline {{jira url="http://localhost:8889" source="jql" style="enum" emptyMessage="No **issues**"}}NOMATCH{{/jira}}
+.#-----------------------------------------------------
+.expect|event/1.0
+.#-----------------------------------------------------
+beginDocument
+beginMacroMarkerStandalone [jira] [url=http://localhost:8889|source=jql|style=enum] [NOMATCH]
+beginParagraph
+endParagraph
+endMacroMarkerStandalone [jira] [url=http://localhost:8889|source=jql|style=enum] [NOMATCH]
+beginMacroMarkerStandalone [jira] [url=http://localhost:8889|source=jql|style=enum|emptyMessage=No **issues**] [NOMATCH]
+beginParagraph
+onWord [No]
+onSpace
+beginFormat [BOLD]
+onWord [issues]
+endFormat [BOLD]
+endParagraph
+endMacroMarkerStandalone [jira] [url=http://localhost:8889|source=jql|style=enum|emptyMessage=No **issues**] [NOMATCH]
+beginParagraph
+onWord [Inline]
+onSpace
+beginMacroMarkerInline [jira] [url=http://localhost:8889|source=jql|style=enum|emptyMessage=No **issues**] [NOMATCH]
+onWord [No]
+onSpace
+beginFormat [BOLD]
+onWord [issues]
+endFormat [BOLD]
+endMacroMarkerInline [jira] [url=http://localhost:8889|source=jql|style=enum|emptyMessage=No **issues**] [NOMATCH]
+endParagraph
+endDocument

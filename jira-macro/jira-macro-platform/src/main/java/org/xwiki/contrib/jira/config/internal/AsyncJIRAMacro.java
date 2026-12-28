@@ -27,6 +27,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.component.manager.ComponentManager;
@@ -64,6 +65,9 @@ public class AsyncJIRAMacro extends JIRAMacro
     @Inject
     private JIRAConfiguration jiraConfiguration;
 
+    @Inject
+    private DocumentAccessBridge documentAccessBridge;
+
     @Override
     public List<Block> execute(JIRAMacroParameters parameters, String content, MacroTransformationContext context)
         throws MacroExecutionException
@@ -86,8 +90,15 @@ public class AsyncJIRAMacro extends JIRAMacro
         configuration.setContextEntries(Set.of(
             XWikiContextContextStore.PROP_WIKI,
             XWikiContextContextStore.PROP_USER,
-            XWikiContextContextStore.PROP_REQUEST_URL
+            XWikiContextContextStore.PROP_REQUEST_URL,
+            // The message displayed when there are no issues can contain relative references and scripts.
+            XWikiContextContextStore.PROP_DOCUMENT_REFERENCE
         ));
+
+        // The message displayed when there are no issues can contain macros. They must be executed with the rights of
+        // the author of the content calling the JIRA macro, which isn't always the author of the current document.
+        configuration.setSecureReference(renderer.getSourceReference(),
+            this.documentAccessBridge.getCurrentAuthorReference());
 
         // Execute the renderer
         Block result;

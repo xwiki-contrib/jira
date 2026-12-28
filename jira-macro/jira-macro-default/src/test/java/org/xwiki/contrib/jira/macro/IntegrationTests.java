@@ -67,6 +67,10 @@ public class IntegrationTests
                 .withHeader("Content-Type", "text/html")
                 .withBodyFile("notfound.html")));
 
+        // Answer for a query matching no issues
+        server.stubFor(get(urlMatching(".*jqlQuery=.*NOMATCH.*"))
+            .willReturn(aResponse().withBody("<rss><channel/></rss>")));
+
         // Default answer when no authentication is required
         server.stubFor(get(urlMatching(
             "\\/sr\\/jira.issueviews:searchrequest-xml\\/temp\\/SearchRequest\\.xml\\?jqlQuery=.*XWIKI-1000.*"))

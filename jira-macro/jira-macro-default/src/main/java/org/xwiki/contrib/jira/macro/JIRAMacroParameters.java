@@ -22,7 +22,11 @@ package org.xwiki.contrib.jira.macro;
 import java.util.List;
 import java.util.Properties;
 
+import org.xwiki.properties.annotation.PropertyAdvanced;
 import org.xwiki.properties.annotation.PropertyDescription;
+import org.xwiki.properties.annotation.PropertyDisplayType;
+import org.xwiki.rendering.block.Block;
+import org.xwiki.stability.Unstable;
 
 /**
  * Parameters for the {@link org.xwiki.contrib.jira.macro.internal.JIRAMacro} Macro.
@@ -55,6 +59,11 @@ public class JIRAMacroParameters extends AbstractJIRAMacroParameters
     private Properties extraParameters = new Properties();
 
     private int maxCount = -1;
+
+    /**
+     * @see #getEmptyMessage()
+     */
+    private String emptyMessage;
 
     /**
      * @param source see {@link #getSource()}
@@ -165,5 +174,30 @@ public class JIRAMacroParameters extends AbstractJIRAMacroParameters
     public int getMaxCount()
     {
         return this.maxCount;
+    }
+
+    /**
+     * @param emptyMessage see {@link #getEmptyMessage()}
+     * @since 11.2.0
+     */
+    @Unstable
+    @PropertyAdvanced
+    @PropertyDisplayType({ List.class, Block.class })
+    @PropertyDescription("the message to display when no issues are found. Wiki syntax is supported. "
+        + "When left empty, no message is displayed.")
+    public void setEmptyMessage(String emptyMessage)
+    {
+        this.emptyMessage = emptyMessage;
+    }
+
+    /**
+     * @return the message to display instead of the JIRA issues when none are found, written in the syntax of the
+     *         content in which the macro is used. When it's blank, the Displayer is called even if there are no issues
+     * @since 11.2.0
+     */
+    @Unstable
+    public String getEmptyMessage()
+    {
+        return this.emptyMessage;
     }
 }

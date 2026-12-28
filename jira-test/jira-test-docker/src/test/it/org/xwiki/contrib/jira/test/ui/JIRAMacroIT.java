@@ -42,6 +42,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -81,6 +82,9 @@ class JIRAMacroIT
                 .withStatus(200)
                 .withHeader("Content-Type", "text/xml")
                 .withBodyFile("input.xml")));
+        // A query matching no issues
+        this.wireMockServer.stubFor(get(urlMatching(".*jqlQuery=.*NOMATCH.*")).atPriority(1)
+            .willReturn(aResponse().withBody("<rss><channel/></rss>")));
 
         // Navigate to the JIRA Admin UI and set up a JIRA instance pointing to localhost
 
@@ -111,6 +115,8 @@ class JIRAMacroIT
             + "XWIKI-1000\n"
             + "XWIKI-1001\n"
             + "{{/jira}}\n\n"
+            + "{{jira id=\"local\" source=\"jql\" emptyMessage=\"Nothing in "
+            + "{{velocity}}$doc.documentReference.name{{/velocity}}\"}}NOMATCH{{/jira}}\n\n"
             + "{{velocity}}\n"
             + "$services.jira.getJiraRestClient('local').class.name\n"
             + "{{/velocity}}";
@@ -122,6 +128,7 @@ class JIRAMacroIT
         vp.waitUntilContent("\\QType Key Summary Status Created Date\n"
             + "XWIKI-1000 Improve PDF Output 19-Mar-2007\n"
             + "XWIKI-1001 On jetty, non-default skins are not usable 19-Mar-2007\n"
+            + "Nothing in verifyMacro\n"
             + "com.atlassian.jira.rest.client.internal.async.AsynchronousJiraRestClient\\E");
 
         // Verify XXE protection.
@@ -143,6 +150,18 @@ class JIRAMacroIT
         // Verify that the XXE protection has prevented expanding the &xxe; entity into the summary field.
         vp.waitUntilContent("\\QType Key Summary Status Created Date\n"
             + "XWIKI-1001 19-Mar-2007\n"
+            + "Nothing in verifyMacro\n"
             + "com.atlassian.jira.rest.client.internal.async.AsynchronousJiraRestClient\\E");
+
+        // Verify that the scripts in the empty message are executed with the rights of the author of the page, who
+        // doesn't have script right, and not with those of the user viewing it.
+        setup.createUserAndLogin("JIRAUser", "password");
+        String space = info.getTestClass().get().getSimpleName();
+        setup.createPage(space, "Author", "{{jira id=\"local\" source=\"jql\" emptyMessage=\"Nothing "
+            + "{{velocity}}#set ($x = 'EXEC')${x}UTED{{/velocity}}\"}}NOMATCH{{/jira}}", "");
+        setup.loginAsSuperAdmin();
+        vp = setup.gotoPage(space, "Author");
+        vp.waitUntilContent("Nothing .+");
+        assertFalse(vp.getContent().contains("EXECUTED"), vp.getContent());
     }
 }

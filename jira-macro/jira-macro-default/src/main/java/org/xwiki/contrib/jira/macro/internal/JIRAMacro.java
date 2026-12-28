@@ -19,6 +19,7 @@
  */
 package org.xwiki.contrib.jira.macro.internal;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -26,6 +27,8 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
+import org.jdom2.Element;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.component.manager.ComponentManager;
@@ -36,6 +39,7 @@ import org.xwiki.contrib.jira.macro.JIRAMacroParameters;
 import org.xwiki.contrib.jira.macro.internal.source.JIRAServerResolver;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.macro.AbstractMacro;
+import org.xwiki.rendering.macro.MacroContentParser;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.macro.descriptor.DefaultContentDescriptor;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
@@ -77,6 +81,9 @@ public class JIRAMacro extends AbstractMacro<JIRAMacroParameters>
     @Inject
     private JIRAErrorGenerator jiraErrorGenerator;
 
+    @Inject
+    private MacroContentParser contentParser;
+
     /**
      * Create and initialize the descriptor of the macro.
      */
@@ -98,9 +105,16 @@ public class JIRAMacro extends AbstractMacro<JIRAMacroParameters>
     {
         List<Block> result;
         try {
-            result =
-                getDisplayer(parameters).display(getDataSource(parameters).getData(content, parameters), parameters,
-                    context);
+            JIRADisplayer displayer = getDisplayer(parameters);
+            Collection<Element> issues = getDataSource(parameters).getData(content, parameters);
+            if (issues.isEmpty() && StringUtils.isNotBlank(parameters.getEmptyMessage())) {
+                // The macros used in the message are executed here since, when the JIRA macro is executed
+                // asynchronously, its result is rendered without going through another macro transformation.
+                result = this.contentParser.parse(parameters.getEmptyMessage(), context, true, context.isInline())
+                    .getChildren();
+            } else {
+                result = displayer.display(issues, parameters, context);
+            }
         } catch (JIRABadRequestException e) {
             // We avoid to raise an exception here to give the possibility to the JIRA macro transformation to be
             // executed even if we have this error.
