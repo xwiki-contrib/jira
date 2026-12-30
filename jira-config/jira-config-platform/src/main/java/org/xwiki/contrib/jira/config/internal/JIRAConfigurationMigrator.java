@@ -32,6 +32,7 @@ import org.xwiki.bridge.event.ApplicationReadyEvent;
 import org.xwiki.bridge.event.WikiReadyEvent;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.namespace.NamespaceUtils;
+import org.xwiki.contrib.jira.config.JIRAServer;
 import org.xwiki.extension.job.internal.InstallJob;
 import org.xwiki.job.event.JobFinishedEvent;
 import org.xwiki.model.document.DocumentAuthors;
@@ -209,7 +210,7 @@ public class JIRAConfigurationMigrator extends AbstractEventListener
 
             if (StringUtils.isEmpty(username)) {
                 // server without authentication
-                obj.setStringValue(PROPERTY_AUTHENTICATION_TYPE, "noAuth");
+                obj.setStringValue(PROPERTY_AUTHENTICATION_TYPE, JIRAServer.NO_AUTHENTICATION_TYPE);
             } else {
                 obj.setStringValue(PROPERTY_AUTHENTICATION_TYPE,
                     BasicAuthJIRAAuthenticatorFactory.HINT);

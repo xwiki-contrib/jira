@@ -20,25 +20,22 @@
 package org.xwiki.contrib.jira.macro.internal.source;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.inject.Inject;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.jdom2.Document;
 import org.jdom2.Element;
 import org.slf4j.Logger;
 import org.xwiki.contrib.jira.config.JIRAServer;
+import org.xwiki.contrib.jira.macro.JIRABadRequestException;
+import org.xwiki.contrib.jira.macro.JIRAConnectionException;
 import org.xwiki.contrib.jira.macro.JIRADataSource;
 import org.xwiki.contrib.jira.macro.JIRAField;
 import org.xwiki.contrib.jira.macro.JIRAMacroParameters;
-import org.xwiki.contrib.jira.macro.internal.HTTPJIRAFetcher;
-import org.xwiki.contrib.jira.macro.JIRABadRequestException;
-import org.xwiki.contrib.jira.macro.JIRAConnectionException;
-import org.xwiki.contrib.jira.macro.internal.JIRAURLHelper;
+import org.xwiki.contrib.jira.macro.internal.JIRAConnectorResolver;
 import org.xwiki.rendering.macro.MacroExecutionException;
-
-import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * Common implementation for JIRA Data Source that knowns how to execute a JQL query on a JIRA instance and retrieve the
@@ -56,26 +53,20 @@ public abstract class AbstractJIRADataSource implements JIRADataSource
     protected Logger logger;
 
     @Inject
-    private HTTPJIRAFetcher jiraFetcher;
-
-    @Inject
-    private JIRAURLHelper urlHelper;
-
-    @Inject
     private JIRAServerResolver jiraServerResolver;
 
+    @Inject
+    private JIRAConnectorResolver connectorResolver;
+
     /**
-     * @param document the XML document from which to extract JIRA issues
-     * @return the list of XML Elements for each JIRA issue, indexed in a Map with the issue id as the key
+     * @param items the issues, one XML element per issue
+     * @return the issues, indexed by their key, in the same order
      */
-    protected Map<String, Element> buildIssues(Document document)
+    protected Map<String, Element> buildIssues(List<Element> items)
     {
         Map<String, Element> issues = new LinkedHashMap<>();
-        Element channel = document.getRootElement().getChild("channel");
-        if (channel != null) {
-            for (Element item : channel.getChildren("item")) {
-                issues.put(item.getChildText(JIRAField.KEY.getId()), item);
-            }
+        for (Element item : items) {
+            issues.put(item.getChildText(JIRAField.KEY.getId()), item);
         }
         return issues;
     }
@@ -84,24 +75,21 @@ public abstract class AbstractJIRADataSource implements JIRADataSource
      * @param jiraServer the JIRA Server definition to use
      * @param jqlQuery the JQL query to execute
      * @param maxCount the max number of issues to get
-     * @return the XML document containing the matching JIRA issues
+     * @return the matching JIRA issues, one XML element per issue
      * @throws MacroExecutionException if the JIRA issues cannot be retrieved
+     * @throws JIRABadRequestException if the JIRA server refused the query
      */
-    public Document getXMLDocument(JIRAServer jiraServer, String jqlQuery, int maxCount)
+    public List<Element> getIssues(JIRAServer jiraServer, String jqlQuery, int maxCount)
         throws MacroExecutionException, JIRABadRequestException
     {
-        Document document;
-
         try {
-            String urlString = this.urlHelper.getSearchURL(jiraServer, jqlQuery, maxCount);
-            document = this.jiraFetcher.fetch(urlString, jiraServer);
+            return this.connectorResolver.resolve(jiraServer).searchIssues(jiraServer, jqlQuery, maxCount);
         } catch (JIRABadRequestException e) {
             throw e;
         } catch (JIRAConnectionException e) {
             throw new MacroExecutionException(String.format("Failed to retrieve JIRA data from [%s] for JQL [%s]",
                 jiraServer.getURL(), jqlQuery), e);
         }
-        return document;
     }
 
     /**
@@ -115,16 +103,23 @@ public abstract class AbstractJIRADataSource implements JIRADataSource
     }
 
     /**
+     * Ask the connector of the deployment type of the JIRA server for the current key of an issue.
+     *
      * @param jiraServer the JIRA server to ask
      * @param issueKey a key under which the issue may have been listed, possibly an old one if the issue was moved
-     * @return the current key of the issue, or {@code null} if it cannot be retrieved
+     * @return the current key of the issue, or {@code null} if it cannot be retrieved or if the connector can't tell
+     * @see org.xwiki.contrib.jira.macro.JIRAConnector#getCurrentIssueKey(JIRAServer, String)
      */
     protected String getCurrentIssueKey(JIRAServer jiraServer, String issueKey)
     {
         try {
-            return this.jiraFetcher.fetchJSON(this.urlHelper.getIssueKeyURL(jiraServer, issueKey), jiraServer,
-                JsonNode.class).path(JIRAField.KEY.getId()).asText(null);
-        } catch (JIRAConnectionException e) {
+            String currentKey = this.connectorResolver.resolve(jiraServer).getCurrentIssueKey(jiraServer, issueKey);
+            if (currentKey == null) {
+                this.logger.debug("The connector of the JIRA deployment type [{}] can't tell the current key of JIRA "
+                    + "issue [{}]", jiraServer.getDeploymentType(), issueKey);
+            }
+            return currentKey;
+        } catch (JIRAConnectionException | MacroExecutionException e) {
             this.logger.warn("Failed to get the current key of JIRA issue [{}] from [{}]. Root cause: [{}]", issueKey,
                 jiraServer.getURL(), ExceptionUtils.getRootCauseMessage(e));
             return null;

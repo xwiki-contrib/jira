@@ -47,23 +47,37 @@
     <nameField/>
     <validationScript/>
     <authenticationType>
-      <customDisplay>{{velocity}}
+      <customDisplay>{{include reference="JIRA.JIRAConfigMacros"/}}
+
+{{velocity}}
 #set ($id = $escapetool.xml("${prefix}${name}"))
+#jiraConfigAuthenticationTypes
+#set ($currentValue = "$!value")
+#if ($currentValue == '')
+  #set ($currentValue = 'noAuth')
+#end
 {{html clean="false"}}
+#if ($type == 'edit')
 &lt;select id="$id" name="$id" class="jira-config-authentication-type"&gt;
-&lt;option value="noAuth" #if ($value == 'noAuth') selected #end&gt;$services.localization.render('jira.config.auth.noAuth')&lt;/option&gt;
-#foreach ($u in $services.uix.getExtensions('org.xwiki.contrib.jira.authconfig'))
-  &lt;option value="$u.parameters.config_id" #if ($value == $u.parameters.config_id) selected #end&gt;$services.localization.render($u.parameters.translation_key)&lt;/option&gt;
+#foreach ($entry in $jiraAuthenticationTypeLabels.entrySet())
+  &lt;option value="$escapetool.xml($entry.key)"#if ($entry.key == $currentValue) selected="selected"#end&gt;$escapetool.xml($entry.value)&lt;/option&gt;
 #end
 &lt;/select&gt;
+#elseif ($type == 'hidden')
+&lt;input type="hidden" id="$id" name="$id" value="$escapetool.xml($currentValue)"/&gt;
+#elseif ($jiraAuthenticationTypeLabels.containsKey($currentValue))
+$escapetool.xml($jiraAuthenticationTypeLabels.get($currentValue))
+#else
+$escapetool.xml($services.localization.render('jira.config.authType.unavailable'))
+#end
 {{/html}}
 {{/velocity}}</customDisplay>
       <disabled>0</disabled>
       <hint/>
       <name>authenticationType</name>
-      <number>5</number>
+      <number>4</number>
       <picker>0</picker>
-      <prettyName>authenticationType</prettyName>
+      <prettyName>Authentication Type</prettyName>
       <size>10</size>
       <unmodifiable>0</unmodifiable>
       <validationMessage/>
@@ -84,12 +98,50 @@
       <validationRegExp/>
       <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
     </id>
+    <deploymentType>
+      <customDisplay>{{include reference="JIRA.JIRAConfigMacros"/}}
+
+{{velocity}}
+#set ($fieldName = "${prefix}${name}")
+#jiraConfigDeploymentType($value)
+#set ($currentValue = $jiraDeploymentType)
+#jiraConfigDeploymentTypeLabels
+## Keep the stored value displayed and selectable even when the extension providing it is not installed anymore.
+#if (!$jiraDeploymentTypeLabels.containsKey($currentValue))
+  #set ($discard = $jiraDeploymentTypeLabels.put($currentValue, $services.localization.render('jira.config.deploymentType.unavailable')))
+#end
+{{html clean="false"}}
+#if ($type == 'edit')
+&lt;select id="$escapetool.xml($fieldName)" name="$escapetool.xml($fieldName)" class="jira-config-deployment-type"&gt;
+#foreach ($entry in $jiraDeploymentTypeLabels.entrySet())
+  &lt;option value="$escapetool.xml($entry.key)"#if ($entry.key == $currentValue) selected="selected"#end&gt;$escapetool.xml($entry.value)&lt;/option&gt;
+#end
+&lt;/select&gt;
+#elseif ($type == 'hidden')
+&lt;input type="hidden" id="$escapetool.xml($fieldName)" name="$escapetool.xml($fieldName)" value="$escapetool.xml($currentValue)"/&gt;
+#else
+$escapetool.xml($jiraDeploymentTypeLabels.get($currentValue))
+#end
+{{/html}}
+{{/velocity}}</customDisplay>
+      <disabled>0</disabled>
+      <hint/>
+      <name>deploymentType</name>
+      <number>2</number>
+      <picker>0</picker>
+      <prettyName>Deployment Type</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <validationMessage/>
+      <validationRegExp/>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </deploymentType>
     <url>
       <customDisplay/>
       <disabled>0</disabled>
       <hint/>
       <name>url</name>
-      <number>2</number>
+      <number>3</number>
       <picker>0</picker>
       <prettyName>JIRA Server URL Prefix</prettyName>
       <size>20</size>

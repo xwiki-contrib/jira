@@ -36,6 +36,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.mockito.Mockito.when;
 
@@ -83,6 +84,24 @@ public class IntegrationTests
                 .withStatus(200)
                 .withHeader("Content-Type", "text/xml")
                 .withBodyFile("input.xml")));
+
+        // Answers for a list of moved issues: JIRA returns them under their new key, and gives their current key.
+        server.stubFor(get(urlMatching(
+            "\\/sr\\/jira.issueviews:searchrequest-xml\\/temp\\/SearchRequest\\.xml\\?jqlQuery=.*OLD-2.*"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "text/xml")
+                .withBodyFile("moved.xml")));
+        server.stubFor(get(urlEqualTo("/rest/api/2/issue/OLD-1?fields=key"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"id\": \"14233\", \"key\": \"XWIKI-1000\"}")));
+        server.stubFor(get(urlEqualTo("/rest/api/2/issue/OLD-2?fields=key"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"id\": \"14234\", \"key\": \"XWIKI-1001\"}")));
     }
 
     @RenderingTestSuite.Initialized
@@ -98,6 +117,10 @@ public class IntegrationTests
         JIRAServer server2 =
             new JIRAServer("http://localhost:8889/auth", "id", new BasicAuthJIRAAuthenticator("username", "password"));
         servers.put("jira-auth", server2);
+        // A server of another deployment type, whose data come from the connector registered for that type
+        JIRAServer server3 = new JIRAServer("http://jira.cloud.invalid", "jira-cloud", null, "cloud");
+        servers.put("jira-cloud", server3);
+        componentManager.registerComponent(JIRAConnector.class, "cloud", new TestCloudJIRAConnector());
         when(configuration.getJIRAServers()).thenReturn(servers);
     }
 

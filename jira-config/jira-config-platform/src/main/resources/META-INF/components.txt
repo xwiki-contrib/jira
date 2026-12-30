@@ -2,3 +2,5 @@
 org.xwiki.contrib.jira.config.internal.BasicAuthJIRAAuthenticatorFactory
 org.xwiki.contrib.jira.config.internal.JIRAConfigClassDocumentConfigurationSource
 org.xwiki.contrib.jira.config.internal.JIRAConfigurationMigrator
+org.xwiki.contrib.jira.config.internal.BasicAuthJIRAAuthenticationSettingsStore
+org.xwiki.contrib.jira.config.script.JIRAConfigScriptService

@@ -35,7 +35,6 @@ import javax.inject.Singleton;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jdom2.Document;
 import org.jdom2.Element;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.contrib.jira.config.JIRAServer;
@@ -80,24 +79,23 @@ public class ListJIRADataSource extends AbstractJIRADataSource
             throw new MacroExecutionException("Empty list of JIRA ids!");
         }
 
-        Document document = getXMLDocument(jiraServer, constructJQLQuery(ids), parameters.getMaxCount());
-        return buildIssues(document, ids, jiraServer);
+        return buildIssues(getIssues(jiraServer, constructJQLQuery(ids), parameters.getMaxCount()), ids, jiraServer);
     }
 
     /**
-     * @param document the XML document containing all the JIRA issues and which was returned by the JIRA server
+     * @param items the JIRA issues returned by the JIRA server, one XML element per issue
      * @param issueIds the list of JIRA issue ids specified by the user
      * @param jiraServer the JIRA server to ask for the current key of the issues that have been moved
      * @return the list of JIRA issues (returned as XML elements), in the same order as the JIRA issue id list specified
      *         by the user
      */
-    public List<Element> buildIssues(Document document, List<Pair<String, String>> issueIds, JIRAServer jiraServer)
+    public List<Element> buildIssues(List<Element> items, List<Pair<String, String>> issueIds, JIRAServer jiraServer)
     {
         // Note: JIRA doesn't return items in the order specified in the JQL query, thus we need to manually order
         // them in the same order as passed in the issueIds parameter.
         // JIRA resolves keys without case, so all the keys are compared in upper case.
         Map<String, Element> mappedIssues = new LinkedHashMap<>();
-        buildIssues(document).forEach((key, issue) -> mappedIssues.put(normalizeKey(key), issue));
+        buildIssues(items).forEach((key, issue) -> mappedIssues.put(normalizeKey(key), issue));
 
         Set<String> listedKeys = issueIds.stream().map(id -> normalizeKey(id.getLeft())).collect(Collectors.toSet());
         // The issues returned by JIRA under a key nobody listed: they are the moved issues.
