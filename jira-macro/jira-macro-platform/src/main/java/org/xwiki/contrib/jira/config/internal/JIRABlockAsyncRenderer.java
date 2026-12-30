@@ -42,6 +42,7 @@ import org.xwiki.rendering.block.MacroMarkerBlock;
 import org.xwiki.rendering.block.MetaDataBlock;
 import org.xwiki.rendering.block.match.MetadataBlockMatcher;
 import org.xwiki.rendering.listener.MetaData;
+import org.xwiki.rendering.macro.MacroContentParser;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
@@ -67,6 +68,9 @@ public class JIRABlockAsyncRenderer extends AbstractBlockAsyncRenderer
 
     @Inject
     private JIRAServerResolver jiraServerResolver;
+
+    @Inject
+    private MacroContentParser contentParser;
 
     private List<String> id;
 
@@ -94,6 +98,9 @@ public class JIRABlockAsyncRenderer extends AbstractBlockAsyncRenderer
         this.content = content;
         this.isAsync = isAsync;
         this.context = context.clone();
+        // Resolve the syntax now since the macro block is usually no longer attached to its parents, which hold the
+        // syntax, when the renderer is executed asynchronously.
+        this.context.setSyntax(this.contentParser.getCurrentSyntax(context));
 
         this.inline = context.isInline();
         this.targetSyntax = context.getTransformationContext().getTargetSyntax();
@@ -104,6 +111,15 @@ public class JIRABlockAsyncRenderer extends AbstractBlockAsyncRenderer
         }
 
         this.id = createId(source, context);
+    }
+
+    /**
+     * @return the reference of the document containing the macro call, or {@code null} if it's unknown
+     * @since 11.2.0
+     */
+    DocumentReference getSourceReference()
+    {
+        return this.sourceReference;
     }
 
     @Override
